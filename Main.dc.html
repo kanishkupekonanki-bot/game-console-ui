@@ -197,7 +197,7 @@ button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
         </sc-if>
       </div>
       <sc-if value="{{ aiOn }}" hint-placeholder-val="{{ true }}">
-        <div aria-live="polite" style="height: 284px; box-sizing: border-box; padding: 24px; border-radius: 16px; background: #1b2030; display: flex; flex-direction: column-reverse; gap: 12px; overflow-y: auto; font-size: 18px">
+        <div aria-live="polite" style="height: 212px; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #1b2030; display: flex; flex-direction: column-reverse; gap: 12px; overflow-y: auto; font-size: 18px">
           <sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}">
             <div style="align-self: flex-start; padding: 12px 20px; border-radius: 16px; background: #10131c; color: #b8bfd3">...</div>
           </sc-if>
@@ -223,6 +223,19 @@ button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
           <button onClick="{{ aiTurnOn }}" style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #9fe8ff; color: #10131c; font-size: 16px; font-weight: 600">Turn on</button>
         </div>
       </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ greetOn }}" hint-placeholder-val="{{ false }}">
+    <div class="screen" role="status" style="position: absolute; right: 24px; bottom: 24px; width: 340px; box-sizing: border-box; z-index: 6; display: flex; gap: 16px; padding: 16px 20px; border: 2px solid #363d55; border-radius: 16px; background: #1b2030">
+      <span aria-hidden="true" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #9fe8ff; color: #10131c; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600">AI</span>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 16px; line-height: 1.5">{{ greetText }}</div>
+        <div style="display: flex; gap: 8px">
+          <button onClick="{{ greetTalk }}" style="min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #9fe8ff; color: #10131c; font-size: 16px; font-weight: 600">Say hi</button>
+          <button onClick="{{ greetClose }}" style="min-height: 40px; padding: 0 16px; border: 2px solid #9fe8ff; border-radius: 10px; background: transparent; color: #f2f4fa; font-size: 16px; font-weight: 600">Dismiss</button>
+        </div>
+      </div>
     </div>
   </sc-if>
 
@@ -501,7 +514,7 @@ class Component extends DCLogic {
   componentDidUpdate() { try { const o = {}; Component.SAVED.forEach((k) => { o[k] = this.state[k]; }); o.chat = this.state.aiMemory ? (this.state.chat || []).slice(-30) : []; const raw = JSON.stringify(o); if (raw !== this.lastSaved) { localStorage.setItem('console-settings-v1', raw); this.lastSaved = raw; } } catch (e) {} }
   componentDidMount() { this.loadSaved(); this.introTimer = setTimeout(() => this.setState({ intro: false }), 4000); this.clockTimer = setInterval(() => this.setState({ now: Date.now() }), 1000); }
   componentWillUnmount() { clearTimeout(this.introTimer); clearInterval(this.clockTimer); }
-  state = { now: Date.now(), avFace: null, avPhoto: null, usb: 'idle', wp: 'circles', wpCustom: null, wpInterest: 'All', wpAnimOnly: false, usbW: 'idle', menu: false, avColor: '#2b3a8f', intro: true, tab: 'Games', game: 0, playing: null, invited: {}, asked: null, user: null, bt: false, devs: {}, net: false, nets: {}, snd: false, ctl: false, tm: false, tz: 'auto', h12: true, vib: 60, stick: 50, trig: 50, light: '#2b6df0', vol: 70, bass: 50, treble: 50, mode: 'Standard', downloads: {}, off: { 'Dark screen saver': true } };
+  state = { now: Date.now(), greetUntil: 0, lastBreak: Date.now(), started: Date.now(), snooze: 0, chat: [], draft: '', typing: false, aiSet: false, aiName: 'Nova', aiTone: 'Friendly', aiBreaks: true, aiEvery: 60, aiLen: 5, aiSuggest: true, aiVoice: false, aiMemory: true, avFace: null, avPhoto: null, usb: 'idle', wp: 'circles', wpCustom: null, wpInterest: 'All', wpAnimOnly: false, usbW: 'idle', menu: false, avColor: '#2b3a8f', intro: true, tab: 'Games', game: 0, playing: null, invited: {}, asked: null, user: null, bt: false, devs: {}, net: false, nets: {}, snd: false, ctl: false, tm: false, tz: 'auto', h12: true, vib: 60, stick: 50, trig: 50, light: '#2b6df0', vol: 70, bass: 50, treble: 50, mode: 'Standard', downloads: {}, off: { 'Dark screen saver': true } };
   renderVals() {
     const accent = this.props.accent ?? '#9fe8ff';
     const s = this.state;
@@ -651,7 +664,7 @@ class Component extends DCLogic {
     const toneIt = (x) => (s.aiTone === 'Brief' ? x.split('. ')[0].replace(/\.$/, '') + '.' : s.aiTone === 'Playful' ? x + ' Game on.' : x);
     const aiReply = (q) => {
       const l = q.toLowerCase();
-      const hours = (g) => parseInt((g[1].match(/(\d+) hours/) || [0, 0])[1], 10);
+      const hours = (g) => parseInt(((g.info || '').match(/(\d+) hours/) || [0, 0])[1], 10);
       const top = games.slice().sort((x, y) => hours(y) - hours(x))[0];
       const fresh = games.filter((g) => g.info.includes('not played yet'));
       const online = friends.filter((f) => f.status.startsWith('Online')).map((f) => f.name);
@@ -665,23 +678,43 @@ class Component extends DCLogic {
       if (/^(hi|hello|hey)\b/.test(l)) return 'Hi ' + s.user + '. I am ' + s.aiName + '. Ask me about games, friends or breaks.';
       return 'I can help with games, friends, breaks, time and settings. Try asking what to play.';
     };
+    const aiAct = (q) => {
+      const l = q.toLowerCase();
+      const nav0 = { bt: false, net: false, snd: false, ctl: false, tm: false, menu: false };
+      const gi = games.findIndex((g) => l.includes(g.name.toLowerCase()));
+      if (/\b(play|start|launch)\b/.test(l) && gi >= 0) return ['Starting ' + games[gi].name + '. Have fun.', () => ({ ...nav0, tab: 'Games', game: gi, playing: gi })];
+      const places = [[/bluetooth/, 'Bluetooth', { tab: 'Settings', bt: true }], [/network|wi-?fi/, 'Network', { tab: 'Settings', net: true }], [/sound|audio/, 'Sound', { tab: 'Settings', snd: true }], [/controller/, 'Controller', { tab: 'Settings', ctl: true }], [/time zone|timezone|clock/, 'Time', { tab: 'Settings', tm: true }], [/wallpaper/, 'Wallpaper', { tab: 'Wallpaper' }], [/profile picture|avatar/, 'Profile picture', { tab: 'Picture' }], [/account/, 'Account profile', { tab: 'Account' }], [/setting/, 'Settings', { tab: 'Settings' }], [/store|shop/, 'Store', { tab: 'Store' }], [/friend/, 'Friends', { tab: 'Friends' }], [/games|home|library/, 'Games', { tab: 'Games' }]];
+      const wpIds = [['aurora', 'aurora'], ['star', 'stars'], ['ocean', 'ocean'], ['neon', 'neon'], ['sunset', 'sunset'], ['forest', 'forest'], ['circle', 'circles']];
+      const wpHit = wpIds.find(([k]) => l.includes(k));
+      if (/wallpaper|background/.test(l) && wpHit && /(change|set|use|switch|make|to)\b/.test(l)) return ['Wallpaper changed to ' + wpHit[1] + '.', () => ({ wp: wpHit[1] })];
+      if (/\b(open|go to|show me|take me)\b/.test(l)) { const hit = places.find(([re]) => re.test(l)); if (hit) return ['Opening ' + hit[1] + '.', () => ({ ...nav0, ...hit[2] })]; }
+      if (/volume|louder|quieter|mute/.test(l)) {
+        const num = l.match(/(\d{1,3})/); let v = s.vol;
+        if (/mute/.test(l)) v = 0; else if (num) v = Math.min(100, +num[1]); else if (/up|louder|raise|increase/.test(l)) v = Math.min(100, s.vol + 10); else if (/down|quieter|lower|decrease/.test(l)) v = Math.max(0, s.vol - 10); else return null;
+        return ['Volume is now ' + v + '%.', () => ({ vol: v })];
+      }
+      const fr = friends.find((f) => l.includes(f.name.toLowerCase()));
+      if (/invite/.test(l) && fr) return fr.status.startsWith('Online') ? ['Invite sent to ' + fr.name + '.', (p) => ({ invited: { ...p.invited, [fr.name]: true } })] : [fr.name + ' is offline, so I did not send an invite.', null];
+      if (/(start|take|begin).*break|break (now|time)|i('| a)m tired/.test(l)) return ['Good call. Stretch, drink some water and rest for ' + s.aiLen + ' minutes. I will remind you again in ' + fmtD(dueMs) + '.', () => ({ lastBreak: Date.now(), snooze: 0 })];
+      return null;
+    };
     const speak = (x) => { try { if (s.aiVoice && window.speechSynthesis) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(x)); } } catch (e) {} };
     const sendMsg = (text) => {
       const q = (text || '').trim(); if (!q || this.state.typing) return;
       this.setState((p) => ({ chat: [...p.chat, { from: 'me', text: q }], draft: '', typing: true }));
-      setTimeout(() => { const a = toneIt(aiReply(q)); speak(a); this.setState((p) => ({ chat: [...p.chat, { from: 'ai', text: a }], typing: false })); }, 700);
+      setTimeout(() => { const act = aiAct(q); const a = toneIt(act ? act[0] : aiReply(q)); speak(a); this.setState((p) => ({ ...(act && act[1] ? act[1](p) : {}), chat: [...p.chat, { from: 'ai', text: a }], typing: false })); }, 700);
     };
     const AI_DEFAULTS = { aiName: 'Nova', aiTone: 'Friendly', aiBreaks: true, aiEvery: 60, aiLen: 5, aiSuggest: true, aiVoice: false, aiMemory: true };
     const opts = (key, list) => list.map(([name, v]) => ({ name, on: s[key] === v, bg: s[key] === v ? accent : '#10131c', fg: s[key] === v ? '#10131c' : '#f2f4fa', pick: () => this.setState({ [key]: v }) }));
     const onOff = (key) => opts(key, [['On', true], ['Off', false]]);
-    const greeting = { from: 'ai', text: toneIt('Hi ' + s.user + '. I am ' + s.aiName + '. Ask me about games, friends or breaks.') };
+    const greeting = { from: 'ai', text: toneIt('Hi ' + s.user + '. I am ' + s.aiName + '. Ask me a question, or tell me to do something, like opening Settings or setting the volume.') };
     const msgs = [greeting, ...s.chat].reverse().map((m) => ({ text: m.text, align: m.from === 'me' ? 'flex-end' : 'flex-start', bg: m.from === 'me' ? '#363d55' : '#10131c' }));
     const replies = [
       ['What should I play?', 'Try Moss Kingdom. It is the game you have played most.'],
       ['Who is online?', 'Asha, Ravi and Mei are online right now.'],
       ['Help with settings', 'Open the Settings tab to change sound, notifications or vibration.']
     ];
-    const prompts = ['What should I play?', 'Who is online?', 'Do I need a break?', 'Help with settings'].map((q) => ({ q, ask: () => sendMsg(q) }));
+    const prompts = ['What should I play?', 'Who is online?', 'Do I need a break?', 'Open Settings', 'Set volume to 30', 'Invite Asha', 'Play Star Drift', 'Change wallpaper to aurora'].map((q) => ({ q, ask: () => sendMsg(q) }));
     const asked = s.asked !== null;
     return {
       prompts, asked, aiOn, aiOff: !aiOn, aiTitle: aiOn ? s.aiName : 'AI assistant', aiName: s.aiName, aiSuggest: s.aiSuggest, msgs, typing: s.typing, draft: s.draft,
@@ -698,9 +731,9 @@ class Component extends DCLogic {
       store, isStore: s.tab === 'Store',
       user: s.user, signedIn: s.user !== null, signedOut: !s.intro && s.user === null,
       isIntro: s.intro, skipIntro: () => this.setState({ intro: false }),
-      accounts: [['Google', '81d261b78489b884a149cd7a63acd2cf'], ['Apple', '103ac4efdd351cb70df8c3710ea2cd2c'], ['Yahoo', '3a07d7546c9e7cf438c017a92f9fee4e'], ['Zoho', 'c6e6234649ef76a8790d8b22450e9e90'], ['Microsoft', 'aaea4911567f9fa208a98d141e28127f']].map(([name, id]) => ({ logo: '/_blob/' + id, label: 'Continue with ' + name, signIn: () => this.setState({ user: name + ' player' }) })),
+      accounts: [['Google', 'google.png'], ['Apple', 'apple.png'], ['Yahoo', 'yahoo.png'], ['Zoho', 'zoho.png'], ['Microsoft', 'microsoft.png']].map(([name, id]) => ({ logo: './assets/' + id, label: 'Continue with ' + name, signIn: () => this.setState({ user: name + ' player', greetUntil: Date.now() + 12000 }) })),
       signOut: () => this.setState({ user: null, tab: 'Games', asked: null, playing: null, invited: {} }),
-      profiles: [['Player One', '#2b3a8f'], ['Player Two', '#1f5c45'], ['Guest', '#4a5066']].map(([name, color]) => ({ name, color, initial: name[0], signIn: () => this.setState({ user: name }) })),
+      profiles: [['Player One', '#2b3a8f'], ['Player Two', '#1f5c45'], ['Guest', '#4a5066']].map(([name, color]) => ({ name, color, initial: name[0], signIn: () => this.setState({ user: name, greetUntil: Date.now() + 12000 }) })),
       question: asked ? replies[s.asked][0] : '',
       answer: asked ? replies[s.asked][1] : 'Hi ' + s.user + '. How can I help?',
       isAssistant: s.tab === 'Assistant',
@@ -718,6 +751,8 @@ class Component extends DCLogic {
       initial: (s.user || '?')[0], avColor: s.avColor, menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), menuItems, avColors,
       isAccount: s.tab === 'Account', isPicture: s.tab === 'Picture', setName: (e) => this.setState({ user: e.target.value }),
       clock: new Date(s.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: s.h12, timeZone: s.tz === 'auto' ? undefined : s.tz }),
+      greetOn: s.user !== null && !s.intro && s.now < s.greetUntil, greetText: 'Hi ' + s.user + '. I am ' + s.aiName + ', your console assistant. Ready to play? I will remind you when it is time for a break.',
+      greetClose: () => this.setState({ greetUntil: 0 }), greetTalk: () => this.setState({ greetUntil: 0, tab: 'Assistant', bt: false, net: false, snd: false, ctl: false, tm: false, menu: false }),
       goGames: () => this.setState({ tab: 'Games', bt: false, net: false, snd: false, ctl: false, tm: false }),
       devices, closeBt: () => this.setState({ bt: false }),
       isController: s.tab === 'Settings' && s.ctl, ctlSliders, lights, light: s.light, closeCtl: () => this.setState({ ctl: false }),
