@@ -3,14 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Console home</title>
-<script src="./_runtime/react.js"></script>
-<script src="./_runtime/react-dom.js"></script>
-<script src="./_runtime/support.js"></script>
+<script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
 <style>
 body{margin:0}
 a{color:#9fe8ff}a:hover{color:#ffffff}
@@ -84,7 +82,7 @@ button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
   <sc-if value="{{ isIntro }}" hint-placeholder-val="{{ false }}">
     <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px">
       <div class="intro" style="display: flex; flex-direction: column; align-items: center; gap: 16px">
-        <img src="./assets/c062d5183784d98de2037bce98871ade.png" alt="Console logo" style="width: 260px; height: 260px; object-fit: contain; display: block">
+        <img src="assets/c062d5183784d98de2037bce98871ade.png" alt="Console logo" style="width: 260px; height: 260px; object-fit: contain; display: block">
       </div>
       <div aria-hidden="true" style="display: flex; align-items: center; gap: 16px">
         <div class="spin"><i></i><i></i></div>
@@ -120,7 +118,7 @@ button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
   <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
   <div style="display: flex; align-items: center; justify-content: space-between">
     <nav aria-label="Main menu" style="display: flex; align-items: center; gap: 12px">
-      <button onClick="{{ goGames }}" aria-label="Go to Games" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; margin-right: 8px"><img src="./assets/c062d5183784d98de2037bce98871ade.png" alt="" style="width: 48px; height: 48px; object-fit: contain; display: block"></button>
+      <button onClick="{{ goGames }}" aria-label="Go to Games" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; margin-right: 8px"><img src="assets/c062d5183784d98de2037bce98871ade.png" alt="" style="width: 48px; height: 48px; object-fit: contain; display: block"></button>
       <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
         <button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; font-size: 18px; font-weight: 600; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
       </sc-for>
@@ -698,7 +696,7 @@ class Component extends DCLogic {
       store, isStore: s.tab === 'Store',
       user: s.user, signedIn: s.user !== null, signedOut: !s.intro && s.user === null,
       isIntro: s.intro, skipIntro: () => this.setState({ intro: false }),
-      accounts: [['Google', '81d261b78489b884a149cd7a63acd2cf'], ['Apple', '103ac4efdd351cb70df8c3710ea2cd2c'], ['Yahoo', '3a07d7546c9e7cf438c017a92f9fee4e'], ['Zoho', 'c6e6234649ef76a8790d8b22450e9e90'], ['Microsoft', 'aaea4911567f9fa208a98d141e28127f']].map(([name, id]) => ({ logo: '/_blob/' + id, label: 'Continue with ' + name, signIn: () => this.setState({ user: name + ' player' }) })),
+      accounts: [['Google', 'google.png'], ['Apple', 'apple.png'], ['Yahoo', 'yahoo.png'], ['Zoho', 'zoho.png'], ['Microsoft', 'microsoft.png']].map(([name, id]) => ({ logo: 'assets/' + id, label: 'Continue with ' + name, signIn: () => this.setState({ user: name + ' player' }) })),
       signOut: () => this.setState({ user: null, tab: 'Games', asked: null, playing: null, invited: {} }),
       profiles: [['Player One', '#2b3a8f'], ['Player Two', '#1f5c45'], ['Guest', '#4a5066']].map(([name, color]) => ({ name, color, initial: name[0], signIn: () => this.setState({ user: name }) })),
       question: asked ? replies[s.asked][0] : '',

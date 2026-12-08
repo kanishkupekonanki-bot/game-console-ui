@@ -28,3 +28,7 @@ To view a page, start a local web server in this folder (for example `python3 -I
 
 The export never includes hidden files (files whose names start with a dot) or
 files the editor keeps for its own use.
+
+## Notes
+
+The sign-in account logos (Google, Apple, Yahoo, Zoho, Microsoft) are in `assets/` and the page loads them from there. Console settings are saved in the browser's localStorage.
