@@ -1,1 +1,17 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-03T16:27:00Z"},"title":"Game Console UI","launch":{"view":"focused","file":"Main.dc.html"},"pages":[],"boards":{"Main.dc.html":{"x":0,"y":0,"w":1280,"h":720,"title":"Console home","is_interactive":true}},"order":["Main.dc.html"],"notes":{},"designSystems":[]}
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "Console home",
+      "is_interactive": true
+    }
+  ],
+  "launch": {
+    "view": "focused",
+    "file": "Main.dc.html"
+  }
+}
